@@ -337,12 +337,16 @@ final class HookLink: ObservableObject {
         // The launcher's default background picture (HookLink X3), packed into the app as dm/launcher_background.jpg (build_ipa.sh); the player can pick their own photos there
         let bg = resources.appendingPathComponent("presets/launcher_background.jpg")
         if FileManager.default.fileExists(atPath: bg.path) { buildEnv["DM_LAUNCHER_BG"] = bg.path }
+        buildEnv["DM_LAUNCHER_VERSION"] = AppInfo.release   // "Version X5 · <engine commit>" under the launcher's title and in the game log's build line (X5)
         if !isMac { buildEnv["DM_QOS_MAP_DEFAULT"] = "1"; buildEnv["DM_DYNRES_DEFAULT"] = "1"; buildEnv["DM_THERMAL_CAP_DEFAULT"] = "0" }   // the launcher's starting values, as the preset had them fixed before 1.9
         // Skip hidden objects (DM_NVN_RC_STALE) starts off: in Ocarina of Time it drew Link, horses and grass in view as pale-blue blocks (1.9 test39-40)
         if !isMac, ["g18p", "g17p"].contains(gpu) { buildEnv["DM_FRAME_MODE_DEFAULT"] = "2"; buildEnv["DM_FRAMEGEN_SCALE_DEFAULT"] = "0.75" }
         // Every iPhone build: frame generation at the Lighter size. At full size the interpolation took 5.7 ms of GPU a frame at 60 fps + frame generation on an A20 Pro
         // (test36), which warmed the phone into the fair thermal state in about 4 minutes, after which the CPU clock halved and frames dropped
         if !isMac { buildEnv["DM_FRAMEGEN_SCALE_DEFAULT"] = "0.75" }
+        // X5: the startup shader limit starts at 30,000 rows with the pipeline archive (20,000 on the 8 GB A18 Pro). The whole-game list (about 62,000 rows) held 2.5 GB before
+        // play on a 12 GB iPhone 18 Pro (kid-with-sword-remake L9.3); past the limit a pipeline comes from the archive at its first draw. A small IPA has no archive: no limit
+        if !isMac && !smallIPA { buildEnv["DM_PSO_WARM_MAX_DEFAULT"] = gpu == "g17p" ? "20000" : "30000" }
         let status = await r.run(args, cwd: engine, env: toolEnv.merging(buildEnv) { a, _ in a }) { line in
             guard let data = line.data(using: .utf8), let ev = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let kind = ev["ev"] as? String else {
                 self.say(line)

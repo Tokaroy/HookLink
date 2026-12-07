@@ -109,6 +109,13 @@ struct AppUpdate: Equatable { let version: String; let page: String }
 enum AppInfo {
     static let repo = "dsi-hub/HookLink"
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
+    /// The release's name as players know it: 6.0 is X5, 6.0.1 is X5.0.1 (X releases started at 2.0 = X1). The built game's launcher shows it under its title (DM_LAUNCHER_VERSION)
+    static var release: String {
+        let p = version.split(separator: ".").map { Int($0) ?? 0 }
+        guard let major = p.first, major >= 2 else { return version }
+        let rest = Array(p.dropFirst().reversed().drop(while: { $0 == 0 }).reversed())   // trailing zeros dropped: 6.0 and 6.0.0 are X5, 6.0.1 is X5.0.1, 6.1 is X5.1
+        return "X\(major - 1)" + (rest.isEmpty ? "" : "." + rest.map(String.init).joined(separator: "."))
+    }
     /// Compares dotted versions numerically: 0.10.0 is newer than 0.9.2
     static func isNewer(_ a: String, than b: String) -> Bool {
         let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }

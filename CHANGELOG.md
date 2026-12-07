@@ -1,5 +1,48 @@
 # Changelog
 
+## X5 (6.0)
+
+HookLink X5 brings the newest nxnative, kid-with-sword-remake's latest iPhone work, a second frame generation engine, and a fix for 8 GB iPhones that closed when the first 3D scene loaded.
+
+### Before you update
+
+- **The shaders recompile.** nxnative's shader translator changed again, so the first build after updating takes about an hour. Keep the Mac plugged in.
+- **The first start on the phone prepares pipelines again**, behind the progress screen. Keep the phone plugged in and cool while it does.
+
+### New
+
+- **Frame generation engine** (Settings → Game, with frame generation on): *MetalFX*, HookLink's engine and the default, or *Warp*, nxnative's own. Both pause in menus and while frames drop. Try Warp if MetalFX's in-between frames look wrong somewhere.
+- **Frame generation without MetalFX's interpolator:** a device on iOS 26 whose GPU lacks MetalFX frame interpolation now gets frame generation through Warp, instead of none.
+- **The version under the game's name** in the launcher's Play panel and in the Mac launcher (for example *X5 · 1a2b3c4*), and in the game log, so a bug report says exactly which build it came from (from kid-with-sword-remake).
+- **Custom viewport** (Settings → Game, from nxnative): make the landscape picture smaller than the screen and move it, keeping its shape and the touch controls in place. It replaces the picture's *Fill* option, which nxnative removed: Fill cropped the top and bottom of the picture.
+- **Hardware keyboards:** a keyboard connected to the iPhone works as a controller, with the Mac app's keys: WASD to move, the arrows for the D-pad, J/K/U/I for A/B/X/Y (from nxnative).
+- **Buttons by letter** (Settings → Controls, from nxnative): an Xbox or PlayStation controller's face buttons press the game's button with the same letter (Cross is A, Circle is B) instead of going by the Switch's positions. Nintendo controllers keep their own layout, and *A/B buttons* still applies to them.
+- **A symbol for every setting** in the launcher. HookLink's own settings (frame rate mode, Cool mode, Potato mode, Wide view, the touch controls and the rest) showed a plain gear before.
+
+### Faster and smoother
+
+- **The newest nxnative**, about 890 changes since X4, including:
+  - **More pipeline lists for Ocarina of Time** collected from players, so fewer places stutter the first time you visit them.
+  - **Renderer fixes:** textures that could flicker when the game writes into them, and fewer stalls around copies in the middle of a frame.
+  - **Startup that watches memory:** the pipeline preparation stops early if memory runs low, instead of filling it before the game has started. On iPhones with a 6 to 8 GB limit it now leaves at least seven eighths of the free memory alone (at most about 1 GB of pipelines); on 12 GB iPhones it could hold over 2 GB before the first frame.
+  - **Memory freed sooner under pressure:** when iOS reports critical memory pressure, uploaded textures nothing used for 5 seconds are freed, instead of 30.
+  - **More GPU work overlaps:** a draw pass waits for an earlier pass's shared memory only when it uses memory that pass wrote, instead of whenever shared textures exist (Ocarina's passes follow the game's own barriers).
+- **Less CPU work when the game makes new render targets** (from kid-with-sword-remake L9.7 and L10.1): they are cleared by the GPU as part of the frame instead of copied one by one. In Ocarina's busiest areas that was up to 7.5 ms of CPU a frame on an iPhone 18 Pro.
+- **Steadier frame rate when memory gets tight** (from kid-with-sword-remake L9.4): the memory saver turns on by how much room iOS leaves the game, not by a fixed size, and keeps reusing render-target memory. On an iPhone 18 Pro the old rule dropped the frame rate from 30 to 23.5 fps.
+- **Startup shader limit by device:** iPhone builds now prepare up to 30,000 pipelines before the first frame (20,000 on the iPhone 16 Pro and on any iPhone with less than 10 GB of memory). The rest come from the pipeline archive when they are first drawn. Settings → Performance → Startup shader limit changes it.
+
+### Fixes
+
+- **8 GB iPhones closing after the opening movie** (HookLink issue 11): the shaders are read straight from the app instead of copied into memory, the startup preparation stops early when memory runs low, and the startup shader limit starts lower on these phones.
+- **Places loading without parts of them on 12 GB iPhones too** (reported on Discord from an iPhone 17 Pro Max on X4): the Pedestal of Time missing, Kakariko's buildings not loading, falling through the ground outside Castle Town, a grotto without its enemies, and closes in Kakariko. The logs showed the copied shaders holding 4.3 GB of the game's 8 GB, so the game was refused memory when it loaded a place. X5 no longer copies them (the fix above), and the startup preparation keeps more memory free (nxnative found it holding over 2 GB on 12 GB iPhones, with Ocarina running out of memory loading Castle Town and the Temple of Time). It has not been tested on that phone yet: if a place still loads without parts, please send the log.
+- **A rare freeze waiting for a pipeline:** when a draw built its own queued pipeline, HookLink's index of pending builds kept pointing at the freed slot, so a later draw of the same pipeline could wait for it forever, or get another draw's pipeline. Found by nxnative's tests after the merge; the slot now leaves the index with it.
+- **The game log's speed line on 120 Hz screens** counts the measured game step, as it does at 60 Hz. It read 0.75 of real time while Ocarina ran at its normal speed.
+- **No false "stall" in the game log** while the app is in the background, for example in Control Center or the app switcher (from kid-with-sword-remake).
+
+### Known issues
+
+- GPU occlusion is still experimental and off by default.
+
 ## X4 (5.0)
 
 HookLink X4 brings the newest nxnative, 40 fps on 120 Hz screens, HDR, Ocarina of Time 1.0.0 support, and fixes for the freezes players reported on Discord.
